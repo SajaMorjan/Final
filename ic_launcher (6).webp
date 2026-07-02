@@ -1,0 +1,96 @@
+package com.example.simpledictionary;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import com.example.simpledictionary.databinding.ActivityMainBinding;
+import java.util.ArrayList;
+
+public class MainActivity extends AppCompatActivity implements DictionaryAdapter.OnItemClickListener {
+
+    private ActivityMainBinding binding;
+    private ArrayList<DictionaryItem> dictionaryList;
+    private DictionaryAdapter adapter;
+
+    private final ActivityResultLauncher<Intent> activityResultLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Intent data = result.getData();
+                    DictionaryItem item = (DictionaryItem) data.getSerializableExtra("item");
+                    int position = data.getIntExtra("position", -1);
+
+                    if (position == -1) {
+                        dictionaryList.add(item);
+                        adapter.notifyItemInserted(dictionaryList.size() - 1);
+                        Toast.makeText(this, "Word is added", Toast.LENGTH_SHORT).show();
+                    } else {
+                        dictionaryList.set(position, item);
+                        adapter.notifyItemChanged(position);
+                        Toast.makeText(this, "Word is updated", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding = ActivityMainBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        if (savedInstanceState != null) {
+            dictionaryList = (ArrayList<DictionaryItem>) savedInstanceState.getSerializable("list");
+        } else {
+            dictionaryList = new ArrayList<>();
+            // عينات كلمات تظهر فور فتح التطبيق لأول مرة لكي لا تكون الشاشة فارغة
+            dictionaryList.add(new DictionaryItem("Hello", "مرحبا"));
+            dictionaryList.add(new DictionaryItem("Computer", "حاسوب"));
+            dictionaryList.add(new DictionaryItem("Exam", "اختبار"));
+            dictionaryList.add(new DictionaryItem("Multimedia", "وسائط متعددة"));
+            dictionaryList.add(new DictionaryItem("University", " جامعة"));
+            dictionaryList.add(new DictionaryItem("Birthday", " عيد ميلاد"));
+            dictionaryList.add(new DictionaryItem("Wedding", " حفل زفاف"));
+            dictionaryList.add(new DictionaryItem("Child", " طفل"));
+            dictionaryList.add(new DictionaryItem("Adult", " بالغ"));
+            dictionaryList.add(new DictionaryItem("Travel", " سفر"));
+            dictionaryList.add(new DictionaryItem("Home", " بيت"));
+            dictionaryList.add(new DictionaryItem("War", " حرب"));
+
+        }
+
+        adapter = new DictionaryAdapter(dictionaryList, this);
+        binding.recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        binding.recyclerView.setAdapter(adapter);
+
+        binding.fabAdd.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, AddEditActivity.class);
+            activityResultLauncher.launch(intent);
+        });
+    }
+
+    @Override
+    public void onItemClick(int position) {
+        Intent intent = new Intent(MainActivity.this, AddEditActivity.class);
+        intent.putExtra("item", dictionaryList.get(position));
+        intent.putExtra("position", position);
+        activityResultLauncher.launch(intent);
+    }
+
+    @Override
+    public void onItemLongClick(int position) {
+        dictionaryList.remove(position);
+        adapter.notifyItemRemoved(position);
+        Toast.makeText(this, "Word is deleted", Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putSerializable("list", dictionaryList);
+    }
+}
